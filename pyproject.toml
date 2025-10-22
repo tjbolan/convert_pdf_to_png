@@ -1,0 +1,133 @@
+[project]
+name = "convert-pdf-to-png"
+version = "1.0.0"
+description = "Batch convert PDF documents to PNG images"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+
+# Runtime dependencies used by the package code (not dev-only tools)
+dependencies = [
+    "PyMuPDF>=1.26",
+]
+
+[tool.ruff]
+line-length = 100                     # hard wrap length used by the formatter and many rules
+indent-width = 4                      # number of spaces per indentation level
+target-version = "py312"              # generate fixes compatible with Python 3.12
+# src = ["src"]                       # uncomment if using a "src/" layout; marks first‑party import roots
+extend-exclude = [
+    "PRPs/",
+    # "tests/",
+]
+force-exclude = true                  # make exludes apply even if the path is passed explicity to Ruff
+
+[tool.ruff.format]
+quote-style = "double"                   # normalize string literals to double quotes
+indent-style = "space"                   # use spaces (no tabs)
+docstring-code-format = true             # format fenced code blocks inside docstrings
+docstring-code-line-length = "dynamic"   # wrap code in docstrings intelligently to respect `line-length`
+
+[tool.ruff.lint]
+select = [
+    "ARG",   # flake8-unused-arguments: flag unused function parameters
+    "B",     # flake8-bugbear: likely bugs and design pitfalls
+    "C4",    # flake8-comprehensions: prefer efficient comprehension patterns
+    "D",     # pydocstyle: docstring conventions
+    "DTZ",   # flake8-datetimez: require timezone-aware datetimes
+    "E",     # pycodestyle errors
+    "F",     # pyflakes: undefined names, imports, etc.
+    "G",     # flake8-logging-format: logging format-string issues
+    "I",     # isort: import sorting (via Ruff)
+    "ISC",   # flake8-implicit-str-concat: unintended string concatenation
+    "RUF",   # Ruff-specific rules and enhancements
+    "S",     # flake8-bandit: basic security checks
+    "SIM",   # flake8-simplify: suggest simpler Python idioms
+    "T20",   # flake8-print: disallow print/debug statements by default
+    "UP",    # pyupgrade: modernize syntax for target Python
+    "W",     # pycodestyle warnings
+]
+ignore = []                            # no global ignores; prefer targeted per-file exceptions
+preview = false                        # do not enable unstable/preview rules globally
+explicit-preview-rules = false         # ignore preview rules even if included in `select`
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "D", "S101", "T20", "E501", "E712"        # tests: no docstrings needed; allow assert and print; allow long lines; allow quality comparisions to False
+]
+"**/__init__.py" = ["F401"]           # allow re-export patterns (unused imports)
+"docs/**" = ["D"]                     # don't enforce docstring style in generated docs
+"scripts/**" = ["T20"]                # allow prints in CLI/scripts
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"                 # enforce Google-style docstrings
+
+[tool.mypy]
+python_version = "3.12"               # type-check against the Python 3.12 stdlib
+strict = true                         # enable the full strict type-checking profile
+warn_unused_configs = true            # flag unknown/unused mypy config options
+warn_redundant_casts = true           # highlight unnecessary `cast(...)`
+warn_unused_ignores = true            # report unused `# type: ignore[...]`
+warn_unreachable = true               # detect unreachable code paths
+warn_return_any = true                # disallow functions that implicitly return `Any`
+disallow_any_generics = true          # require concrete type params (e.g., list[int] not list)
+disallow_incomplete_defs = true       # all functions must have fully typed signatures
+disallow_untyped_defs = true          # forbid untyped function definitions
+check_untyped_defs = true             # still type-check bodies of untyped defs
+strict_equality = true                # require types that support ==/!=
+no_implicit_reexport = true           # explicit re-exports only in __init__.py
+disallow_any_unimported = true        # error on imports of libraries without type hints/stubs
+enable_error_code = [
+    "truthy-bool",                    # suspicious truthiness checks (e.g., `if x is True`)
+    "redundant-expr",                 # redundant boolean or comparison expressions
+    "possibly-undefined",             # variable may be used before assignment
+    "ignore-without-code",            # `# type: ignore` must specify an error code
+    "unused-awaitable",               # coroutine created but not awaited / unused result
+]
+exclude = [
+    '^(build|dist|\\.venv|docs/_build)/',
+    "PRPs/",
+]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]         # relax rules for test modules
+disallow_untyped_defs = false         # tests may define untyped helpers/fixtures
+disallow_incomplete_defs = false      # allow partial type annotations in tests
+disable_error_code = [                # reduce noise in tests
+    "truthy-bool",
+    "unused-awaitable",
+]
+
+# [[tool.mypy.overrides]]             # example override to silence a noisy dependency
+# module = ["some_noisy_dep.*"]
+# ignore_missing_imports = true       # suppress missing type hints for that module
+# ignore_errors = true                # supress all non-fatal errors
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]                 # where pytest looks for tests
+python_files = "test_*.py"            # test file pattern
+python_functions = "test_*"           # test function pattern
+# Silence SWIG-generated deprecation noise (seen when importing PyMuPDF on Python 3.13)
+filterwarnings = [
+    "ignore:^builtin type SwigPyPacked has no __module__ attribute$:DeprecationWarning",
+    "ignore:^builtin type SwigPyObject has no __module__ attribute$:DeprecationWarning",
+    "ignore:^builtin type swigvarlink has no __module__ attribute$:DeprecationWarning",
+]
+[tool.coverage.run]
+source = ["."]                        # measure coverage for the repository (except omitted paths)
+branch = true                         # include branch coverage
+
+[tool.coverage.report]
+show_missing = true                   # list missing lines in the report
+skip_covered = false                  # keep fully covered files in the summary
+omit = ["tests/*", ".venv/*"]         # exclude test/virtualenv files from reports
+
+[dependency-groups]
+dev = [
+    "mypy>=1.17",                     # static type checker used by CI and local dev
+    "pymupdf-stubs>=1.26",
+    "pytest>=8.4",                    # test runner
+    "pytest-cov>=6.2",                # coverage reporting plugin for pytest
+    "pytest-mock>=3.15.0",            # mocker fixture for pytest
+    "ruff>=0.12.10",                  # linter & formatter
+]
